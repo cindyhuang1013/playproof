@@ -1,0 +1,53 @@
+# PlayProof configuration, shared by producer, Spark inference and Airflow training.
+# Every non-secret setting lives here. Secrets (KAFKA_USERNAME / KAFKA_PASSWORD, AWS keys) live in .env.
+
+kafka:
+  bootstrap_servers: kafka:29092
+  security_protocol: PLAINTEXT                # PLAINTEXT (no password) | SASL_SSL (KAFKA_USERNAME / KAFKA_PASSWORD in .env)
+  sasl_mechanism: PLAIN
+  topic: play-events
+  dlq_topic: play-events-dlq                  # events that failed parsing / validation
+  flagged_topic: play-events-flagged      # events the model flags as fake
+  starting_offsets: earliest                  # only used the first time (before a checkpoint exists)
+
+producer:
+  interval_seconds: 0.1                       # pause between events (0 = as fast as possible)
+  fake_rate: 0.05                             # share of simulated fake plays
+
+storage:
+  bronze_path: /data/bronze/play_events       # valid, de-duplicated events (Parquet)
+  dlq_path: /data/dlq/play_events             # rejected events (Parquet copy of the DLQ)
+  scores_path: /data/scores/play_events       # every scored event, flagged or not (for monitoring)
+  checkpoint_dir: /data/checkpoints
+
+mlflow:
+  tracking_uri: http://mlflow-server:5500
+  experiment_name: playproof_fake_play
+  registered_model_name: playproof_fake_play
+  champion_alias: champion
+  previous_alias: previous_champion
+
+inference:
+  trigger_seconds: 10                         # micro-batch interval
+  watermark: 10 minutes                       # how late a duplicate can arrive and still be dropped
+  model_refresh_seconds: 300                  # how often to check whether @champion changed
+
+training:
+  lookback_hours: 24                          # train on events in [cutoff - lookback, cutoff)
+  valid_fraction: 0.15                        # time-ordered split: train | valid | test
+  test_fraction: 0.15
+  seed: 42
+  n_estimators: 300
+  n_iter: 10                                  # RandomizedSearchCV candidates
+  cv_splits: 3                                # TimeSeriesSplit folds inside the training slice
+  threshold_beta: 1.0                         # F-beta used to pick the threshold on validation
+  promotion_min_improvement: 0.0              # new PR-AUC must be > champion PR-AUC + this
+
+quality_gate:
+  min_rows: 5000
+  min_positives: 100
+  min_fake_rate: 0.01
+  max_fake_rate: 0.20
+  max_null_rate: 0.01
+  max_dlq_ratio: 0.05
+  max_duplicate_ratio: 0.01

@@ -1,0 +1,7 @@
+# Helper modules imported by playproof_training_dag.py. They define no DAG, so the
+# scheduler should not parse them (playproof_training.py imports heavy ML libraries).
+playproof_data\.py
+playproof_features\.py
+playproof_quality\.py
+playproof_training\.py
+rollback\.py

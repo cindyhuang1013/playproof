@@ -1,0 +1,15 @@
+# Secrets
+.env
+
+# Runtime data written by the pipeline
+data/
+logs/
+models/
+plugins/
+config/
+
+# Python / OS
+__pycache__/
+*.pyc
+.venv/
+.DS_Store

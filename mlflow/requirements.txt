@@ -1,0 +1,4 @@
+cryptography
+boto3
+mlflow==3.18.0
+psycopg2-binary

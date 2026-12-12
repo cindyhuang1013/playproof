@@ -1,0 +1,6 @@
+python-dotenv
+faker
+jsonschema
+rfc3339-validator
+confluent_kafka
+pyyaml
