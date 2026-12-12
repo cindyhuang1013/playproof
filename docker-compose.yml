@@ -342,7 +342,7 @@ services:
     entrypoint: ["/bin/bash", "-c"]
     command:
       - |
-        # Topic names must match kafka.topic / dlq_topic / predictions_topic in config.yaml
+        # Topic names must match kafka.topic / dlq_topic / flagged_topic in config.yaml
         for topic in play-events play-events-dlq play-events-flagged; do
           /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 \
             --create --if-not-exists --topic "$$topic" \
