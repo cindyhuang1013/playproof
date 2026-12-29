@@ -1,9 +1,9 @@
 """Move the @champion alias back to an earlier model version.
 
 Run inside an Airflow container (settings come from /app/config.yaml):
-  docker compose exec airflow-scheduler python /opt/airflow/dags/rollback.py --list
-  docker compose exec airflow-scheduler python /opt/airflow/dags/rollback.py            # back to @previous_champion
-  docker compose exec airflow-scheduler python /opt/airflow/dags/rollback.py --version 3
+  docker compose exec airflow-scheduler python /opt/airflow/dags/playproof_rollback.py --list
+  docker compose exec airflow-scheduler python /opt/airflow/dags/playproof_rollback.py            # back to @previous_champion
+  docker compose exec airflow-scheduler python /opt/airflow/dags/playproof_rollback.py --version 3
 
 Inference checks @champion every few minutes, so it picks up the change on its own.
 """
