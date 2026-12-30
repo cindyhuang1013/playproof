@@ -267,6 +267,7 @@ class PlayProofInference:
             .options(**self.kafka_opts)
             .option("subscribe", self.topic)
             .option("startingOffsets", self.kafka_cfg.get("starting_offsets", "earliest"))
+            .option("maxOffsetsPerTrigger", 200000)
             .option("failOnDataLoss", "false")
             .load()
         )
@@ -284,13 +285,23 @@ class PlayProofInference:
         (rejected_events(checked).writeStream.foreachBatch(self.handle_rejected)
             .option("checkpointLocation", f"{checkpoints}/dlq").trigger(processingTime=trigger)
             .queryName("dlq").start())
-        (deduped.writeStream.foreachBatch(self.handle_valid)
+        main_query = (deduped.writeStream.foreachBatch(self.handle_valid)
             .option("checkpointLocation", f"{checkpoints}/bronze").trigger(processingTime=trigger)
             .queryName("bronze_and_predictions").start())
 
         logger.info("Streaming from %s (bronze=%s, dlq=%s)", self.topic,
                     self.storage["bronze_path"], self.storage["dlq_path"])
-        self.spark.streams.awaitAnyTermination()
+
+        # Log throughput of the main query every 10s; exits when any query stops
+        last_batch = -1
+        while not self.spark.streams.awaitAnyTermination(timeout=10):
+            p = main_query.lastProgress
+            if p and p["batchId"] != last_batch and p["numInputRows"] > 0:
+                last_batch = p["batchId"]
+                logger.info("[progress] batch=%s rows=%s proc_rate=%.0f/s duration_ms=%s",
+                            p["batchId"], p["numInputRows"],
+                            p.get("processedRowsPerSecond") or 0,
+                            p["durationMs"].get("triggerExecution"))
 
 
 if __name__ == "__main__":
